@@ -1,86 +1,55 @@
-from datetime import date
 import pytest
-from expense_tracker.models import Expense
-from expense_tracker.storage import JSONStorage
-from expense_tracker.tracker import ExpenseTracker
+from task_tracker.models import Task
+from task_tracker.storage import JSONStorage
+from task_tracker.cli import TaskTracker
 
 @pytest.fixture
 def tracker(tmp_path):
-    storage_path = tmp_path / "expenses.json"
+    storage_path = tmp_path / "tasks.json"
     storage = JSONStorage(str(storage_path))
-    return ExpenseTracker(storage=storage)
+    return TaskTracker(storage=storage)
 
-def test_expense_model_validations():
-    today_str = date.today().isoformat()
-    
-    # Valid
-    e = Expense(id=1, amount=50.0, category="Food", date_str=today_str, description="Test")
-    assert e.amount == 50.0
+def test_task_model_validations():
+    t = Task(id=1, title="Buy milk")
+    assert t.title == "Buy milk"
+    assert t.completed is False
 
-    # Invalid amount
-    with pytest.raises(ValueError, match="Amount must be a positive number"):
-        Expense(id=1, amount=0, category="Food", date_str=today_str, description="")
-    with pytest.raises(ValueError, match="Amount must be a positive number"):
-        Expense(id=1, amount=-10.0, category="Food", date_str=today_str, description="")
+    with pytest.raises(ValueError, match="Task title cannot be empty or whitespace"):
+        Task(id=1, title="")
+    with pytest.raises(ValueError, match="Task title cannot be empty or whitespace"):
+        Task(id=1, title="   ")
 
-    # Empty category
-    with pytest.raises(ValueError, match="Category cannot be empty"):
-        Expense(id=1, amount=10.0, category="   ", date_str=today_str, description="")
+def test_add_and_list_tasks(tracker):
+    t1 = tracker.add_task("First Task")
+    t2 = tracker.add_task("Second Task")
 
-    # Invalid date format
-    with pytest.raises(ValueError, match="Invalid date format"):
-        Expense(id=1, amount=10.0, category="Food", date_str="2023-13-40", description="")
+    tasks = tracker.list_tasks()
+    assert len(tasks) == 2
+    assert tasks[0].id == 1
+    assert tasks[0].title == "First Task"
+    assert tasks[0].completed is False
+    assert tasks[1].id == 2
+    assert tasks[1].title == "Second Task"
 
-    # Future date
-    with pytest.raises(ValueError, match="Expense date cannot be in the future"):
-        Expense(id=1, amount=10.0, category="Food", date_str="2099-01-01", description="")
+def test_complete_task(tracker):
+    tracker.add_task("Task to complete")
+    assert len(tracker.list_tasks()) == 1
+    assert tracker.list_tasks()[0].completed is False
 
-def test_add_and_list_expenses(tracker):
-    today_str = date.today().isoformat()
-    e1 = tracker.add_expense(25.50, "Food", today_str, "Coffee")
-    e2 = tracker.add_expense(100.00, "Transport", today_str, "Bus pass")
-
-    expenses = tracker.list_expenses()
-    assert len(expenses) == 2
-    assert expenses[0].id == 1
-    assert expenses[1].amount == 100.00
-
-    # Filter by category
-    food_expenses = tracker.list_expenses("Food")
-    assert len(food_expenses) == 1
-    assert food_expenses[0].description == "Coffee"
-
-    # Case-insensitive category filter
-    assert len(tracker.list_expenses("food")) == 1
-
-def test_delete_expense(tracker):
-    today_str = date.today().isoformat()
-    tracker.add_expense(10.0, "Misc", today_str, "Item 1")
-    tracker.add_expense(20.0, "Misc", today_str, "Item 2")
-
-    assert len(tracker.list_expenses()) == 2
-    
-    success = tracker.delete_expense(1)
+    success = tracker.complete_task(1)
     assert success is True
-    assert len(tracker.list_expenses()) == 1
-    assert tracker.list_expenses()[0].id == 2
+    assert tracker.list_tasks()[0].completed is True
 
-    # Delete non-existent
-    success_false = tracker.delete_expense(999)
+    success_false = tracker.complete_task(999)
     assert success_false is False
 
-def test_summarize(tracker):
-    today_str = date.today().isoformat()
-    tracker.add_expense(40.0, "Food", today_str, "Lunch")
-    tracker.add_expense(60.0, "Food", today_str, "Dinner")
-    tracker.add_expense(200.0, "Rent", today_str, "Room")
-
-    summary = tracker.summarize()
-    assert summary["total"] == 300.0
-    assert summary["count"] == 3
-    assert summary["category_breakdown"]["Food"] == 100.0
-    assert summary["category_breakdown"]["Rent"] == 200.0
-
-    food_summary = tracker.summarize("Food")
-    assert food_summary["total"] == 100.0
-    assert food_summary["count"] == 2
+def test_corrupted_storage(tmp_path):
+    storage_path = tmp_path / "corrupted.json"
+    storage_path.write_text("{ invalid json ")
+    storage = JSONStorage(str(storage_path))
+    tracker = TaskTracker(storage=storage)
+    
+    assert tracker.list_tasks() == []
+    task = tracker.add_task("Recovery Task")
+    assert len(tracker.list_tasks()) == 1
+    assert tracker.list_tasks()[0].title == "Recovery Task"

@@ -1,1 +1,1 @@
-"""Tests package for Expense Tracker."""
+"""Tests package for Task Tracker."""
