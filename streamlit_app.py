@@ -146,14 +146,24 @@ def main() -> None:
             border-radius: 10px;
             font-weight: 600;
         }
-        [data-testid="stFormSubmitButton"] button[kind="primary"],
+        [data-testid="stFormSubmitButton"] button,
         [data-testid="stButton"] button[kind="primary"] {
-            background: var(--accent);
-            border-color: var(--accent);
+            background-color: var(--accent) !important;
+            border-color: var(--accent) !important;
             color: #ffffff !important;
         }
         [data-testid="stButton"] button:not([kind="primary"]) {
+            background-color: #e8edff !important;
+            border: 1px solid #c7d2fe !important;
             color: var(--ink) !important;
+        }
+        [data-testid="stButton"] button:not([kind="primary"]):hover {
+            background-color: #dbe4ff !important;
+            border-color: #a5b4fc !important;
+        }
+        [data-testid="stButton"] button p,
+        [data-testid="stButton"] button span {
+            color: inherit !important;
         }
         </style>
         """,
