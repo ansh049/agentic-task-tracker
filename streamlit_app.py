@@ -85,14 +85,16 @@ def main() -> None:
         [data-testid="stCaptionContainer"],
         [data-testid="stCaptionContainer"] p,
         label,
-        input {
+        input,
+        textarea {
             color: var(--ink) !important;
         }
         [data-testid="stCaptionContainer"],
         [data-testid="stCaptionContainer"] p {
             color: var(--muted) !important;
         }
-        input::placeholder {
+        input::placeholder,
+        textarea::placeholder {
             color: #64748b !important;
             opacity: 1;
         }
@@ -121,10 +123,15 @@ def main() -> None:
             border-radius: 18px;
             box-shadow: 0 8px 26px rgba(32, 48, 82, 0.045);
         }
+        [data-testid="stTextInput"] [data-baseweb="input"],
         [data-testid="stTextInput"] input {
+            background-color: #ffffff !important;
             border-radius: 10px;
             border-color: #dce3ee;
             min-height: 2.8rem;
+            color: #17233b !important;
+            -webkit-text-fill-color: #17233b !important;
+            caret-color: #17233b;
         }
         [data-testid="stTextInput"] input:focus {
             border-color: var(--accent);
