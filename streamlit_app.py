@@ -57,9 +57,72 @@ def _show_database_error(operation: str, error: Exception) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Task Tracker", page_icon="✅")
-    st.title("Task Tracker")
-    st.caption("Your tasks are stored in MongoDB and persist across app restarts.")
+    st.set_page_config(
+        page_title="Task Tracker",
+        page_icon="✅",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
+    st.markdown(
+        """
+        <style>
+        :root {
+            --ink: #17233b;
+            --muted: #6b7890;
+            --line: #e6ebf2;
+            --accent: #5267e8;
+            --surface: #ffffff;
+        }
+        [data-testid="stAppViewContainer"] {
+            background: linear-gradient(180deg, #f5f7fc 0%, #fbfcfe 360px);
+        }
+        [data-testid="stMainBlockContainer"] {
+            max-width: 1120px;
+            padding-top: 2.5rem;
+            padding-bottom: 4rem;
+        }
+        [data-testid="stHeader"] {
+            background: transparent;
+        }
+        h1, h2, h3 {
+            color: var(--ink);
+            letter-spacing: -0.035em;
+        }
+        h1 {
+            font-size: 2.8rem !important;
+            margin-bottom: 0.15rem !important;
+        }
+        [data-testid="stCaptionContainer"] {
+            color: var(--muted);
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            box-shadow: 0 8px 26px rgba(32, 48, 82, 0.045);
+        }
+        [data-testid="stTextInput"] input {
+            border-radius: 10px;
+            border-color: #dce3ee;
+            min-height: 2.8rem;
+        }
+        [data-testid="stTextInput"] input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+        [data-testid="stFormSubmitButton"] button {
+            min-height: 2.8rem;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        [data-testid="stButton"] button {
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
     app_password = _setting("APP_PASSWORD")
     mongo_uri = _setting("MONGODB_URI")
@@ -74,21 +137,32 @@ def main() -> None:
     st.session_state.setdefault("authenticated", False)
     st.session_state.setdefault("login_error", False)
     if not st.session_state["authenticated"]:
-        st.subheader("Sign in")
-        with st.form("login_form"):
-            st.text_input("App password", type="password", key="login_password")
-            st.form_submit_button(
-                "Sign in",
-                on_click=_login,
-                args=(app_password,),
-            )
+        st.caption("YOUR PERSONAL WORKSPACE")
+        st.title("Task Tracker")
+        st.write("A calmer space to focus on what matters next.")
+        with st.container(border=True):
+            st.subheader("Welcome back")
+            st.caption("Sign in to access your saved tasks.")
+            with st.form("login_form"):
+                st.text_input("App password", type="password", key="login_password")
+                st.form_submit_button(
+                    "Sign in",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=_login,
+                    args=(app_password,),
+                )
         if st.session_state["login_error"]:
             st.error("Incorrect password.")
         st.stop()
 
     with st.sidebar:
-        st.caption("Single-owner task list")
+        st.caption("Your personal workspace")
         st.button("Log out", on_click=_logout)
+
+    st.caption("YOUR PERSONAL WORKSPACE")
+    st.title("Task Tracker")
+    st.write("A calmer space to focus on what matters next.")
 
     try:
         client = _mongo_client(mongo_uri)
@@ -97,43 +171,65 @@ def main() -> None:
         _show_database_error("connection", error)
         st.stop()
 
-    st.subheader("Add a task")
-    with st.form("add_task_form", clear_on_submit=True):
-        title = st.text_input("Task title", max_chars=500)
-        submitted = st.form_submit_button("Add task")
-    if submitted:
-        try:
-            storage.add_task(title)
-        except ValueError as error:
-            st.error(str(error))
-        except PyMongoError as error:
-            _show_database_error("insert", error)
-        else:
-            st.rerun()
-
-    st.subheader("Your tasks")
     try:
         tasks = storage.list_tasks()
     except (PyMongoError, TypeError) as error:
         _show_database_error("list", error)
         st.stop()
 
-    if not tasks:
-        st.info("No tasks yet. Add one above.")
-        return
+    add_column, tasks_column = st.columns([0.85, 1.4], gap="large")
+    with add_column:
+        with st.container(border=True):
+            st.caption("GET STARTED")
+            st.subheader("Add a task")
+            st.write("Capture a thought before it slips away.")
+            with st.form("add_task_form", clear_on_submit=True):
+                title = st.text_input(
+                    "Task title",
+                    max_chars=500,
+                    placeholder="e.g. Plan the week",
+                )
+                submitted = st.form_submit_button(
+                    "＋  Add task",
+                    type="primary",
+                    use_container_width=True,
+                )
+            if submitted:
+                try:
+                    storage.add_task(title)
+                except ValueError as error:
+                    st.error(str(error))
+                except PyMongoError as error:
+                    _show_database_error("insert", error)
+                else:
+                    st.rerun()
 
-    for task in tasks:
-        title_column, action_column = st.columns([5, 1])
-        title_column.write(f"{'✅' if task.completed else '⬜'} {task.title}")
-        if task.completed:
-            action_column.caption("Done")
-        elif action_column.button("Complete", key=f"complete_{task.id}"):
-            try:
-                storage.complete_task(task.id)
-            except PyMongoError as error:
-                _show_database_error("update", error)
+    with tasks_column:
+        with st.container(border=True):
+            st.caption("YOUR LIST")
+            st.subheader("Tasks")
+            if not tasks:
+                st.info("No tasks yet. Add your first one to get started.")
             else:
-                st.rerun()
+                st.caption("Your saved tasks, ready when you are.")
+                for task in tasks:
+                    with st.container(border=True):
+                        title_column, action_column = st.columns([5, 1.5], gap="medium")
+                        title_column.write(f"**{task.title}**")
+                        title_column.caption("Completed" if task.completed else "Up next")
+                        if task.completed:
+                            action_column.caption("✅ Done")
+                        elif action_column.button(
+                            "Complete",
+                            key=f"complete_{task.id}",
+                            use_container_width=True,
+                        ):
+                            try:
+                                storage.complete_task(task.id)
+                            except PyMongoError as error:
+                                _show_database_error("update", error)
+                            else:
+                                st.rerun()
 
 
 if __name__ == "__main__":
