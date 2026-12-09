@@ -68,13 +68,33 @@ def main() -> None:
         <style>
         :root {
             --ink: #17233b;
-            --muted: #6b7890;
+            --muted: #475569;
             --line: #e6ebf2;
-            --accent: #5267e8;
+            --accent: #3949c6;
             --surface: #ffffff;
         }
         [data-testid="stAppViewContainer"] {
             background: linear-gradient(180deg, #f5f7fc 0%, #fbfcfe 360px);
+            color: var(--ink);
+        }
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li,
+        [data-testid="stMarkdownContainer"] strong,
+        [data-testid="stWidgetLabel"] p,
+        [data-testid="stCaptionContainer"],
+        [data-testid="stCaptionContainer"] p,
+        label,
+        input {
+            color: var(--ink) !important;
+        }
+        [data-testid="stCaptionContainer"],
+        [data-testid="stCaptionContainer"] p {
+            color: var(--muted) !important;
+        }
+        input::placeholder {
+            color: #64748b !important;
+            opacity: 1;
         }
         [data-testid="stMainBlockContainer"] {
             max-width: 1120px;
@@ -93,7 +113,7 @@ def main() -> None:
             margin-bottom: 0.15rem !important;
         }
         [data-testid="stCaptionContainer"] {
-            color: var(--muted);
+            color: var(--muted) !important;
         }
         [data-testid="stVerticalBlockBorderWrapper"] {
             background: var(--surface);
@@ -118,6 +138,15 @@ def main() -> None:
         [data-testid="stButton"] button {
             border-radius: 10px;
             font-weight: 600;
+        }
+        [data-testid="stFormSubmitButton"] button[kind="primary"],
+        [data-testid="stButton"] button[kind="primary"] {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff !important;
+        }
+        [data-testid="stButton"] button:not([kind="primary"]) {
+            color: var(--ink) !important;
         }
         </style>
         """,
