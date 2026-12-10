@@ -14,9 +14,6 @@ build/
 dist/
 *.egg-info/
 .agentic-coder/
-.streamlit/secrets.toml
-tasks.json
-tasks.json.tmp
 *.pem
 *.key
 id_rsa
