@@ -13,6 +13,7 @@ htmlcov/
 build/
 dist/
 *.egg-info/
+generated/
 .agentic-coder/
 *.pem
 *.key
