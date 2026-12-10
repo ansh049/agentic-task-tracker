@@ -7,7 +7,9 @@ The system translates a user's requirement into a working, quality-checked proje
 ```mermaid
 flowchart LR
     User[Client requirement] --> CLI[CLI / dotenv settings]
+    User --> UI[Local Streamlit UI]
     CLI --> Orchestrator[Bounded orchestrator]
+    UI --> Orchestrator
     Orchestrator --> Planner[Implementation Plan Agent]
     Orchestrator --> Coder[Coding Agent]
     Orchestrator --> Tester[Testing & Debugging Agent]
@@ -31,6 +33,8 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
+| `streamlit_app.py` | Provides a local control panel for mock/live runs, quality thresholds, safe workspace selection, and explicitly confirmed GitHub pushes. |
+| `ui_support.py` | Restricts UI-selected workspaces to paths beneath the ignored `generated/` directory. |
 | `config.py` | Loads `.env` without overwriting process variables; validates URL, model, timeout, and bounded iteration settings. |
 | `gateway.py` | Defines the backend abstraction, Google ADK/LiteLLM integration, and deterministic offline mock. |
 | `skills.py` and `skills/*.json` | Load validated, versioned role instructions and expected output shapes. |
@@ -44,7 +48,7 @@ flowchart LR
 
 ## Data and state flow
 
-1. The CLI loads environment configuration and selects live ADK or offline mock mode.
+1. The CLI or local Streamlit UI loads environment configuration and selects live ADK or offline mock mode.
 2. Workspace preflight rejects a dirty Git tree or a non-empty non-Git directory. A new empty directory receives a `main` branch and a secret/cache-aware `.gitignore`.
 3. The planner receives the user request and a small set of existing top-level files, then returns a validated plan.
 4. The coder receives the plan, only planned/current files, and (after a failure) a clipped traceback plus diagnosis. Generated filenames are checked before any write.

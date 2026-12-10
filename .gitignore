@@ -15,6 +15,7 @@ dist/
 *.egg-info/
 generated/
 .agentic-coder/
+.streamlit/secrets.toml
 *.pem
 *.key
 id_rsa

@@ -8,6 +8,7 @@ The four roles are independently skill-driven: implementation planner, coding ag
 
 ```text
 src/agentic_coder/       Typed application, agents, gateway, harnesses, sandbox image
+streamlit_app.py         Local browser interface for running the workflow
 skills/                  Versioned JSON instructions and output contracts
 tests/                   Offline unit and integration tests
 .github/workflows/       CI and Docker sandbox demo
@@ -53,6 +54,16 @@ AGENTIC_CODER_MIN_COVERAGE=70
 `GATEWAY_API_KEY` takes precedence; `OMNIROUTE_API_KEY` is accepted as a fallback. The SDK model is `openai/<GATEWAY_MODEL>` unless the value already contains a provider prefix. `api_base` and `api_key` are passed explicitly to ADK's `LiteLlm` connector; no key is embedded in source or sent to the test subprocess. The harness does not insert the key into prompts or generated-file context. Do not place secrets in the prompt itself. If your gateway uses different model IDs, set `GATEWAY_MODEL` accordingly. Gateway retries are bounded and apply only to transient errors; token counts, elapsed time, retries, and estimated costs (when both prices are configured) are recorded without logging prompts or keys.
 
 `GATEWAY_BASE_URL` defaults to OmniRoute's OpenAI-compatible `/v1` endpoint. Use any trusted OpenAI-compatible endpoint by overriding it. Keep the key in an environment variable or an ignored `.env` file. Do not put credentials in the endpoint URL or Git remote.
+
+## Streamlit interface
+
+Start the local UI from the project root after installing the dependencies. It includes prompt templates, runtime status, configurable quality gates, resumable runs, and an explicitly confirmed optional GitHub push:
+
+```powershell
+streamlit run .\streamlit_app.py --server.address 127.0.0.1
+```
+
+Open the localhost URL printed by Streamlit. The UI supports the offline mock or a configured live gateway, writes projects only beneath `generated/`, and requires explicit confirmation before a GitHub push. Offline mock skips model API calls but does not change the test runner. If Docker is unavailable, the UI selects **Run generated-code checks locally (no Docker; unsafe)** by default; generated code will execute directly on your computer. Use local checks only for code you trust, or install and start Docker Desktop for isolated checks. If a selected output folder already contains work, a new run uses the next available numbered sibling and leaves the existing files untouched; resume continues using the selected folder.
 
 ## Run the workflow
 
@@ -132,8 +143,8 @@ It builds the project, observes and diagnoses one intentional failure, fixes it,
 Run this system's tests and quality checks:
 
 ```powershell
-python -m ruff check src tests examples
-python -m ruff format --check src tests examples
+python -m ruff check src tests examples streamlit_app.py
+python -m ruff format --check src tests examples streamlit_app.py
 python -m mypy --ignore-missing-imports --follow-imports=skip --no-incremental src\agentic_coder
 python -m pytest --cov=agentic_coder --cov-report=term-missing --cov-fail-under=70
 ```
@@ -157,9 +168,9 @@ Create a source ZIP from the project directory in PowerShell. This includes the 
 
 ```powershell
 $items = @(
-  "src", "skills", "tests", "examples", ".github",
+  "src", "skills", "tests", "examples", ".github", "streamlit_app.py",
   "pyproject.toml", "README.md", "ARCHITECTURE.md",
-  ".env.example", ".gitignore"
+  ".env.example", ".gitignore", ".streamlit\config.toml"
 )
 Compress-Archive -Path $items -DestinationPath ".\agentic-coder-submission.zip" -Force
 ```
